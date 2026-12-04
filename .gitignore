@@ -1,0 +1,8 @@
+stencil
+stencil_omp
+stencil_mpi
+stencil_hybride
+*.o
+*.pgm
+*~
+slurm-*.out
