@@ -12,3 +12,6 @@ mrproper: clean
 
 archive: stencil.c Makefile
 	( cd .. ; tar czf stencil.tar.gz stencil/ )
+
+stencil_omp: stencil_omp.c
+	$(CC) $(CFLAGS) -fopenmp stencil_omp.c $(LDLIBS) -o stencil_omp
