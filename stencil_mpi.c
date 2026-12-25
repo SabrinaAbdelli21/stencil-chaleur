@@ -25,31 +25,31 @@ static stencil_t*restrict prev_values = NULL;
 
 static int size_x = STENCIL_SIZE;
 static int size_y = STENCIL_SIZE;
+/* nombre de lignes intérieures de ce processus */
+static int nloc = 0;
+/* y global de la ligne locale 1 */
+static int y_debut = 0; 
 
-/** init stencil values to 0, borders to non-zero */
 static void stencil_init(void)
 {
-  values = malloc(size_x * size_y * sizeof(stencil_t));
-  prev_values = malloc(size_x * size_y * sizeof(stencil_t));
-  int x, y;
-  for(x = 0; x < size_x; x++)
+  int nlignes = nloc + 2;   /* bande + 2 halos */
+  values = malloc(size_x * nlignes * sizeof(stencil_t));
+  prev_values = malloc(size_x * nlignes * sizeof(stencil_t));
+  int x, yl;
+  for(yl = 0; yl < nlignes; yl++)
+    for(x = 0; x < size_x; x++)
+      values[x + size_x * yl] = 0.0;
+  for(yl = 0; yl < nlignes; yl++)
     {
-      for(y = 0; y < size_y; y++)
-        {
-          values[x + size_x * y] = 0.0;
-        }
+      int yg = y_debut - 1 + yl;                          /* y global */
+      values[0 + size_x * yl] = yg;                       /* colonne gauche */
+      values[size_x - 1 + size_x * yl] = size_y - yg - 1; /* colonne droite */
+      if(yg == 0)                                         /* ligne du haut */
+        for(x = 0; x < size_x; x++) values[x + size_x * yl] = x;
+      if(yg == size_y - 1)                                /* ligne du bas */
+        for(x = 0; x < size_x; x++) values[x + size_x * yl] = size_x - x - 1;
     }
-  for(x = 0; x < size_x; x++)
-    {
-      values[x + size_x * 0] = x;
-      values[x + size_x * (size_y - 1)] = size_x - x - 1;
-    }
-  for(y = 0; y < size_y; y++)
-    {
-      values[0 + size_x * y] = y;
-      values[size_x - 1 + size_x * y] = size_y - y - 1;
-    }
-  memcpy(prev_values, values, size_x * size_y * sizeof(stencil_t));
+  memcpy(prev_values, values, size_x * nlignes * sizeof(stencil_t));
 }
 
 static void stencil_free(void)
@@ -130,8 +130,8 @@ int main(int argc, char**argv)
   int nb_int  = size_y - 2;
   int base    = nb_int / P;
   int reste   = nb_int % P;
-  int nloc    = base + (rang < reste ? 1 : 0);
-  int y_debut = 1 + rang * base + (rang < reste ? rang : reste);
+  nloc    = base + (rang < reste ? 1 : 0);
+  y_debut = 1 + rang * base + (rang < reste ? rang : reste);
   int haut    = (rang == 0)     ? MPI_PROC_NULL : rang - 1;
   int bas     = (rang == P - 1) ? MPI_PROC_NULL : rang + 1;
   printf("rang %d : nloc = %d, y_debut = %d, haut = %d, bas = %d\n",
@@ -143,6 +143,11 @@ int main(int argc, char**argv)
   int affiche = (size_x <= 30);
 
   stencil_init();
+  for(int yl = 0; yl < nloc + 2; yl++)
+    printf("rang %d : loc %d = y %d, gauche %g, droite %g\n", rang, yl,
+           y_debut - 1 + yl, values[size_x * yl], values[size_x - 1 + size_x * yl]);
+  MPI_Finalize();
+  return 0;
   if(affiche) { printf("# init:\n"); stencil_display(0, size_x - 1, 0, size_y - 1); }
 
   struct timespec t1, t2;
