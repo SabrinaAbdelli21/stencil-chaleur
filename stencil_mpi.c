@@ -28,7 +28,9 @@ static int size_y = STENCIL_SIZE;
 /* nombre de lignes intérieures de ce processus */
 static int nloc = 0;
 /* y global de la ligne locale 1 */
-static int y_debut = 0; 
+static int y_debut = 0;
+static int haut = MPI_PROC_NULL;  /* voisin du haut */
+static int bas  = MPI_PROC_NULL;  /* voisin du bas  */
 
 static void stencil_init(void)
 {
@@ -103,6 +105,16 @@ static int stencil_step(void)
   stencil_t*tmp = prev_values;
   prev_values = values;
   values = tmp;
+
+  /* échange 1 : j'envoie ma dernière ligne en bas, je reçois mon halo haut */
+  MPI_Sendrecv(&prev_values[size_x * nloc], size_x, MPI_FLOAT, bas, 0,
+               &prev_values[0], size_x, MPI_FLOAT, haut, 0,
+               MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+  /* échange 2 : j'envoie ma première ligne en haut, je reçois mon halo bas */
+  MPI_Sendrecv(&prev_values[size_x * 1], size_x, MPI_FLOAT, haut, 1,
+               &prev_values[size_x * (nloc + 1)], size_x, MPI_FLOAT, bas, 1,
+               MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+
   int x, y;
   for(y = 1; y <= nloc; y++)
     {
@@ -132,8 +144,8 @@ int main(int argc, char**argv)
   int reste   = nb_int % P;
   nloc    = base + (rang < reste ? 1 : 0);
   y_debut = 1 + rang * base + (rang < reste ? rang : reste);
-  int haut    = (rang == 0)     ? MPI_PROC_NULL : rang - 1;
-  int bas     = (rang == P - 1) ? MPI_PROC_NULL : rang + 1;
+  haut    = (rang == 0)     ? MPI_PROC_NULL : rang - 1;
+  bas     = (rang == P - 1) ? MPI_PROC_NULL : rang + 1;
   printf("rang %d : nloc = %d, y_debut = %d, haut = %d, bas = %d\n",
          rang, nloc, y_debut, haut, bas);
 
