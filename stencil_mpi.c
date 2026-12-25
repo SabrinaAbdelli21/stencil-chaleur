@@ -130,6 +130,7 @@ static int stencil_step(void)
           convergence &= c;
         }
     }
+  MPI_Allreduce(MPI_IN_PLACE, &convergence, 1, MPI_INT, MPI_LAND, MPI_COMM_WORLD);
   return convergence;
 }
 
