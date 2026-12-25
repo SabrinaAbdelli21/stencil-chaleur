@@ -104,7 +104,7 @@ static int stencil_step(void)
   prev_values = values;
   values = tmp;
   int x, y;
-  for(y = 1; y < size_y - 1; y++)
+  for(y = 1; y <= nloc; y++)
     {
       for(x = 1; x < size_x - 1; x++)
         {
@@ -140,14 +140,11 @@ int main(int argc, char**argv)
   int max_steps = stencil_max_steps;
   if(argc > 1) { size_x = atoi(argv[1]); size_y = size_x; }
   if(argc > 2) { max_steps = atoi(argv[2]); }
-  int affiche = (size_x <= 30);
+  int affiche = 0;
 
   stencil_init();
-  for(int yl = 0; yl < nloc + 2; yl++)
-    printf("rang %d : loc %d = y %d, gauche %g, droite %g\n", rang, yl,
-           y_debut - 1 + yl, values[size_x * yl], values[size_x - 1 + size_x * yl]);
-  MPI_Finalize();
-  return 0;
+
+  
   if(affiche) { printf("# init:\n"); stencil_display(0, size_x - 1, 0, size_y - 1); }
 
   struct timespec t1, t2;
@@ -169,7 +166,6 @@ int main(int argc, char**argv)
   printf("# gflops = %g\n", (6.0 * size_x * size_y * s) / (t_usec * 1000));
   if(affiche) { stencil_display(0, size_x - 1, 0, size_y - 1); stencil_save(); }
   stencil_free();
-
   MPI_Finalize();
   return 0;
 }
