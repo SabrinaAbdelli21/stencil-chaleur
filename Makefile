@@ -15,3 +15,5 @@ archive: stencil.c Makefile
 
 stencil_omp: stencil_omp.c
 	$(CC) $(CFLAGS) -fopenmp stencil_omp.c $(LDLIBS) -o stencil_omp
+stencil_mpi: stencil_mpi.c
+	mpicc $(CFLAGS) stencil_mpi.c $(LDLIBS) -o stencil_mpi
