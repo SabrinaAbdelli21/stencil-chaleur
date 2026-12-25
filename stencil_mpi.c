@@ -140,6 +140,9 @@ int main(int argc, char**argv)
   int rang, P;
   MPI_Comm_rank(MPI_COMM_WORLD, &rang);
   MPI_Comm_size(MPI_COMM_WORLD, &P);
+    int max_steps = stencil_max_steps;
+  if(argc > 1) { size_x = atoi(argv[1]); size_y = size_x; }
+  if(argc > 2) { max_steps = atoi(argv[2]); }
   int nb_int  = size_y - 2;
   int base    = nb_int / P;
   int reste   = nb_int % P;
@@ -147,12 +150,6 @@ int main(int argc, char**argv)
   y_debut = 1 + rang * base + (rang < reste ? rang : reste);
   haut    = (rang == 0)     ? MPI_PROC_NULL : rang - 1;
   bas     = (rang == P - 1) ? MPI_PROC_NULL : rang + 1;
-  printf("rang %d : nloc = %d, y_debut = %d, haut = %d, bas = %d\n",
-         rang, nloc, y_debut, haut, bas);
-
-  int max_steps = stencil_max_steps;
-  if(argc > 1) { size_x = atoi(argv[1]); size_y = size_x; }
-  if(argc > 2) { max_steps = atoi(argv[2]); }
   int affiche = 0;
 
   stencil_init();
@@ -173,10 +170,13 @@ int main(int argc, char**argv)
     }
   clock_gettime(CLOCK_MONOTONIC, &t2);
   const double t_usec = (t2.tv_sec - t1.tv_sec) * 1000000.0 + (t2.tv_nsec - t1.tv_nsec) / 1000.0;
-  printf("# size = %d\n", size_x);
-  printf("# steps = %d\n", s);
-  printf("# time = %g usecs.\n", t_usec);
-  printf("# gflops = %g\n", (6.0 * size_x * size_y * s) / (t_usec * 1000));
+  if(rang == 0)
+    {
+      printf("# size = %d\n", size_x);
+      printf("# steps = %d\n", s);
+      printf("# time = %g usecs.\n", t_usec);
+      printf("# gflops = %g\n", (6.0 * size_x * size_y * s) / (t_usec * 1000));
+    }
   if(affiche) { stencil_display(0, size_x - 1, 0, size_y - 1); stencil_save(); }
   stencil_free();
   MPI_Finalize();
