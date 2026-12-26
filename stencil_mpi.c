@@ -31,6 +31,7 @@ static int nloc = 0;
 static int y_debut = 0;
 static int haut = MPI_PROC_NULL;  /* voisin du haut */
 static int bas  = MPI_PROC_NULL;  /* voisin du bas  */
+static MPI_Datatype type_ligne;   /* une ligne de halo : size_x floats contigus */
 
 static void stencil_init(void)
 {
@@ -107,12 +108,12 @@ static int stencil_step(void)
   values = tmp;
 
   /* échange 1 : j'envoie ma dernière ligne en bas, je reçois mon halo haut */
-  MPI_Sendrecv(&prev_values[size_x * nloc], size_x, MPI_FLOAT, bas, 0,
-               &prev_values[0], size_x, MPI_FLOAT, haut, 0,
+  MPI_Sendrecv(&prev_values[size_x * nloc], 1, type_ligne, bas, 0,
+               &prev_values[0], 1, type_ligne, haut, 0,
                MPI_COMM_WORLD, MPI_STATUS_IGNORE);
   /* échange 2 : j'envoie ma première ligne en haut, je reçois mon halo bas */
-  MPI_Sendrecv(&prev_values[size_x * 1], size_x, MPI_FLOAT, haut, 1,
-               &prev_values[size_x * (nloc + 1)], size_x, MPI_FLOAT, bas, 1,
+  MPI_Sendrecv(&prev_values[size_x * 1], 1, type_ligne, haut, 1,
+               &prev_values[size_x * (nloc + 1)], 1, type_ligne, bas, 1,
                MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 
   int x, y;
@@ -150,6 +151,8 @@ int main(int argc, char**argv)
   y_debut = 1 + rang * base + (rang < reste ? rang : reste);
   haut    = (rang == 0)     ? MPI_PROC_NULL : rang - 1;
   bas     = (rang == P - 1) ? MPI_PROC_NULL : rang + 1;
+  MPI_Type_contiguous(size_x, MPI_FLOAT, &type_ligne);
+  MPI_Type_commit(&type_ligne);
   int affiche = 0;
 
   stencil_init();
@@ -179,6 +182,7 @@ int main(int argc, char**argv)
     }
   if(affiche) { stencil_display(0, size_x - 1, 0, size_y - 1); stencil_save(); }
   stencil_free();
+  MPI_Type_free(&type_ligne);
   MPI_Finalize();
   return 0;
 }
